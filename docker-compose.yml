@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+  # MongoDB Database
+  mongodb:
+    image: mongo:6.0
+    container_name: meetingmaster-db
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password123
+      MONGO_INITDB_DATABASE: meetingmaster
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - meetingmaster-network
+
+  # Backend Server
+  server:
+    build: ./server
+    container_name: meetingmaster-server
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      MONGO_URI: mongodb://admin:password123@mongodb:27017/meetingmaster?authSource=admin
+      JWT_SECRET: your-production-jwt-secret-change-this
+      CLIENT_URL: http://localhost:3000
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./server/uploads:/app/uploads
+    depends_on:
+      - mongodb
+    networks:
+      - meetingmaster-network
+
+  # Frontend Client
+  client:
+    build: ./client
+    container_name: meetingmaster-client
+    restart: unless-stopped
+    environment:
+      REACT_APP_API_URL: http://localhost:5000/api
+    ports:
+      - "3000:3000"
+    depends_on:
+      - server
+    networks:
+      - meetingmaster-network
+
+volumes:
+  mongodb_data:
+
+networks:
+  meetingmaster-network:
+    driver: bridge
